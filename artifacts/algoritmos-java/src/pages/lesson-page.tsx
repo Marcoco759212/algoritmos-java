@@ -1,0 +1,26 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Clock3, Lightbulb, ListChecks } from 'lucide-react';
+import { Link, useLocation, useParams } from 'wouter';
+import { getLesson, lessons } from '@/lib/content';
+import { readProgress, saveProgress, toggleLesson, type ProgressState } from '@/lib/progress';
+import { AlgorithmVisualizer } from '@/components/algorithm-visualizer';
+import { CodeBlock, DifficultyBadge } from '@/components/ui-pieces';
+
+export default function LessonPage() {
+  const params = useParams<{ slug: string }>();
+  const [, setLocation] = useLocation();
+  const lesson = getLesson(params.slug);
+  const [progress, setProgress] = useState<ProgressState>(() => readProgress());
+  const done = progress.completedLessonSlugs.includes(lesson.slug);
+  const lessonIndex = lessons.findIndex((item) => item.slug === lesson.slug);
+  useEffect(() => { const sync = () => setProgress(readProgress()); window.addEventListener('algoritmos-progress', sync); return () => window.removeEventListener('algoritmos-progress', sync); }, []);
+  const markDone = () => { const next = toggleLesson(lesson.slug, progress); setProgress(next); saveProgress(next); };
+  const previous = lessons[lessonIndex - 1];
+  const next = lessons[lessonIndex + 1];
+  return <div className="mx-auto max-w-6xl">
+    <div className="mb-8 flex items-center justify-between"><Link href="/ruta" className="flex items-center gap-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground" data-testid="link-back-route"><ArrowLeft size={15} /> Volver a la ruta</Link><span className="font-mono text-[10px] uppercase tracking-[.18em] text-muted-foreground">{String(lessonIndex + 1).padStart(2, '0')} / {String(lessons.length).padStart(2, '0')}</span></div>
+    <header className="stagger-in mb-10 grid gap-7 lg:grid-cols-[1fr_330px] lg:items-end"><div><div className="mb-4 flex flex-wrap items-center gap-3"><span className="font-mono text-[10px] uppercase tracking-[.16em] text-primary">{lesson.module}</span><span className="h-1 w-1 rounded-full bg-border" /><DifficultyBadge difficulty={lesson.difficulty} /></div><h1 className="max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight md:text-6xl" data-testid="text-lesson-title">{lesson.title}</h1></div><div className="rounded-2xl border border-border bg-card p-5"><div className="flex items-center gap-2 text-xs text-muted-foreground"><Clock3 size={14} /> {lesson.duration} de lectura y práctica</div><button onClick={markDone} className={`mt-4 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-bold transition-transform hover:-translate-y-0.5 ${done ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground'}`} data-testid="button-complete-lesson">{done ? <Check size={16} /> : <ListChecks size={16} />}{done ? 'Lección completada' : 'Marcar como completada'}</button></div></header>
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px]"><article className="min-w-0"><div className="space-y-5 text-[15px] leading-7 text-muted-foreground">{lesson.theory.map((paragraph, index) => <p key={paragraph} className={`stagger-in delay-${index + 1}`}><span className="mr-2 font-mono text-xs text-primary">0{index + 1}</span>{paragraph}</p>)}</div><div className="my-9 rounded-2xl border border-primary/25 bg-primary/10 p-5"><div className="flex gap-3"><Lightbulb size={19} className="mt-0.5 shrink-0 text-primary" /><div><p className="font-mono text-[10px] font-bold uppercase tracking-wider text-foreground">Idea para guardar</p><p className="mt-2 text-sm leading-6 text-foreground/75">La complejidad no juzga tu código: te ayuda a anticipar cómo se sentirá cuando los datos crezcan.</p></div></div></div><h2 className="mb-4 font-mono text-xs font-bold uppercase tracking-[.16em] text-foreground">Código en Java</h2><CodeBlock code={lesson.code} /></article><div className="lg:sticky lg:top-24 lg:self-start"><AlgorithmVisualizer lesson={lesson} /></div></div>
+    <footer className="mt-14 flex flex-col justify-between gap-4 border-t border-border pt-6 sm:flex-row">{previous ? <Link href={`/leccion/${previous.slug}`} className="group flex items-center gap-3 text-sm text-muted-foreground hover:text-foreground" data-testid="link-previous-lesson"><span className="rounded-lg border border-border p-2 transition-colors group-hover:bg-card"><ArrowLeft size={15} /></span><span><small className="block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">anterior</small>{previous.title}</span></Link> : <span />}{next ? <Link href={`/leccion/${next.slug}`} className="group flex items-center gap-3 text-right text-sm text-muted-foreground hover:text-foreground" data-testid="link-next-lesson-detail"><span><small className="block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">siguiente</small>{next.title}</span><span className="rounded-lg border border-border p-2 transition-colors group-hover:bg-card"><ArrowRight size={15} /></span></Link> : <button onClick={() => setLocation('/progreso')} className="group flex items-center gap-3 text-right text-sm font-semibold" data-testid="button-see-progress"><span>Ver mi progreso</span><span className="rounded-lg bg-primary p-2 text-primary-foreground"><ArrowRight size={15} /></span></button>}</footer>
+  </div>;
+}
